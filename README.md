@@ -2,9 +2,20 @@
 
 [![CI](https://github.com/jayahareeswarreddy/ChangeStream/actions/workflows/ci.yml/badge.svg)](https://github.com/jayahareeswarreddy/ChangeStream/actions/workflows/ci.yml)
 
-ChangeStream is a local-first CDC pipeline demo: PostgreSQL changes are read from the WAL by Debezium, published to Kafka, then applied to a separate PostgreSQL read model by a Python consumer. A FastAPI service and responsive, system-adaptive dashboard expose the pipeline stages, current projection, recent changes, consumer health, Kafka lag, and quarantined records. The dashboard follows the device light/dark appearance and uses CSS surfaces and gradients rather than a generated background image.
+**Change a row in PostgreSQL and watch it reach a separate read model through Debezium and Kafka, with replay-safe processing and a dead-letter queue for bad events.**
 
-This repository is an educational single-node demo, not a production deployment. Its sample credentials, exposed ports, single Kafka broker, and unencrypted connections are intended only for a local machine.
+Everything runs locally with Docker Compose, and a dashboard lets you drive the pipeline from the browser: insert, update and delete orders, stop the consumer to watch Kafka lag build, or send a deliberately malformed event.
+
+**What it guarantees** (replay, deletes and dead-lettering are covered by the integration tests):
+
+- **Idempotent replay.** Each event is applied and recorded in one transaction, keyed on `(topic, partition, offset)`. If Kafka redelivers a record, the read model is not changed twice.
+- **Poison messages don't block the stream.** Malformed or unsupported events go to a dead-letter table and the offset is committed. A database outage is retried instead.
+- **Deletes handled correctly.** Debezium's delete event is applied and its follow-up tombstone is a no-op.
+- **At-least-once delivery.** It does not claim distributed exactly-once processing.
+
+**Stack:** PostgreSQL (WAL, `pgoutput`) → Debezium → Kafka → Python consumer → PostgreSQL read model → FastAPI + dashboard.
+
+> Educational single-node demo, not a production deployment. Sample credentials, open ports and one Kafka broker are for a local machine only. See [Current scope and limitations](#current-scope-and-limitations).
 
 ## Demo
 
